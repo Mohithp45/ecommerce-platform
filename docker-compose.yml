@@ -1,5 +1,3 @@
-version: '3.8'
-
 networks:
   ecommerce-net:
     driver: bridge
@@ -19,14 +17,14 @@ services:
     image: postgres:15-alpine
     environment:
       POSTGRES_DB: user_db
-      POSTGRES_USER: user
-      POSTGRES_PASSWORD: secret123
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
       - postgres_user_data:/var/lib/postgresql/data
     networks:
       - ecommerce-net
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U user -d user_db"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d user_db"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -35,14 +33,14 @@ services:
     image: postgres:15-alpine
     environment:
       POSTGRES_DB: orderdb
-      POSTGRES_USER: appuser
-      POSTGRES_PASSWORD: secret123
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
       - postgres_order_data:/var/lib/postgresql/data
     networks:
       - ecommerce-net
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U appuser -d orderdb"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d orderdb"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -77,8 +75,8 @@ services:
   rabbitmq:
     image: rabbitmq:3-management-alpine
     environment:
-      RABBITMQ_DEFAULT_USER: admin
-      RABBITMQ_DEFAULT_PASS: admin123
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
     ports:
       - "15672:15672"
     networks:
@@ -94,11 +92,11 @@ services:
       context: ./services/user-service
       dockerfile: Dockerfile
     environment:
-      DATABASE_URL: postgresql+asyncpg://user:secret123@postgres-user:5432/user_db
-      JWT_SECRET: super-secret-jwt-key-change-in-production
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres-user:5432/user_db
+      JWT_SECRET: ${JWT_SECRET}
       JWT_ALGORITHM: HS256
       ACCESS_TOKEN_EXPIRE_MINUTES: 60
-      RABBITMQ_URL: amqp://admin:admin123@rabbitmq:5672/
+      RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/
       SERVICE_NAME: user-service
     depends_on:
       postgres-user:
@@ -115,7 +113,7 @@ services:
       dockerfile: Dockerfile
     environment:
       MONGO_URL: mongodb://mongo-product:27017/productdb
-      RABBITMQ_URL: amqp://admin:admin123@rabbitmq:5672/
+      RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/
       SERVICE_NAME: product-service
     depends_on:
       mongo-product:
@@ -144,8 +142,8 @@ services:
       context: ./services/order-service
       dockerfile: Dockerfile
     environment:
-      DATABASE_URL: postgresql+asyncpg://appuser:secret123@postgres-order:5432/orderdb
-      RABBITMQ_URL: amqp://admin:admin123@rabbitmq:5672/
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres-order:5432/orderdb
+      RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/
       CART_SERVICE_URL: http://cart-service:8000
       PRODUCT_SERVICE_URL: http://product-service:8000
       SERVICE_NAME: order-service
@@ -163,8 +161,8 @@ services:
       context: ./services/payment-service
       dockerfile: Dockerfile
     environment:
-      STRIPE_SECRET_KEY: sk_test_your_stripe_key_here
-      RABBITMQ_URL: amqp://admin:admin123@rabbitmq:5672/
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/
       SERVICE_NAME: payment-service
     depends_on:
       rabbitmq:
@@ -178,12 +176,12 @@ services:
       context: ./services/notification-service
       dockerfile: Dockerfile
     environment:
-      RABBITMQ_URL: amqp://admin:admin123@rabbitmq:5672/
-      SENDGRID_API_KEY: SG.your_sendgrid_key
-      TWILIO_ACCOUNT_SID: ACyour_twilio_sid
-      TWILIO_AUTH_TOKEN: your_twilio_token
-      TWILIO_FROM_NUMBER: "+1234567890"
-      FROM_EMAIL: noreply@yourstore.com
+      RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/
+      SENDGRID_API_KEY: ${SENDGRID_API_KEY}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN}
+      TWILIO_FROM_NUMBER: ${TWILIO_FROM_NUMBER}
+      FROM_EMAIL: ${FROM_EMAIL}
       SERVICE_NAME: notification-service
     depends_on:
       rabbitmq:
@@ -204,7 +202,7 @@ services:
       CART_SERVICE_URL: http://cart-service:8000
       ORDER_SERVICE_URL: http://order-service:8000
       PAYMENT_SERVICE_URL: http://payment-service:8000
-      JWT_SECRET: super-secret-jwt-key-change-in-production
+      JWT_SECRET: ${JWT_SECRET}
       JWT_ALGORITHM: HS256
     depends_on:
       - user-service
@@ -229,7 +227,7 @@ services:
   grafana:
     image: grafana/grafana:latest
     environment:
-      GF_SECURITY_ADMIN_PASSWORD: admin123
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD}
     volumes:
       - grafana_data:/var/lib/grafana
     ports:
