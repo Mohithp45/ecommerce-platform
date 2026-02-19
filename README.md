@@ -75,8 +75,8 @@ curl http://localhost:8080/health
 | Tool | URL | Credentials |
 |---|---|---|
 | API Docs | http://localhost:8080/docs | none |
-| RabbitMQ | http://localhost:15672 | admin / admin123 |
-| Grafana | http://localhost:3000 | admin / admin123 |
+| RabbitMQ | http://localhost:15672 |  / a |
+| Grafana | http://localhost:3000 | a/ a |
 | Kibana | http://localhost:5601 | none |
 | Prometheus | http://localhost:9090 | none |
 
